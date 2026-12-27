@@ -32,15 +32,27 @@ AccessControlInfo:
     ControlMemory: 0x01
     ExitProcess: 0x03
     SleepThread: 0x0A
+    CreateEvent: 0x17
+    SignalEvent: 0x18
+    MapMemoryBlock: 0x1F
+    UnmapMemoryBlock: 0x20
     CloseHandle: 0x23
     WaitSynchronization: 0x24
+    GetSystemTick: 0x28
     ConnectToPort: 0x2D
+    OpenProcess: 0x34
+    GetProcessInfo: 0x2A
     SendSyncRequest: 0x32
     CreateThread: 0x08
     ExitThread: 0x09
+    GetProcessList: 0x65
+    QueryProcessMemory: 0x6F
+    MapProcessMemoryEx: 0xA0
+    UnmapProcessMemoryEx: 0xA1
   ServiceAccessControl:
     - srv
     - soc:U
+    - hid:USER
 SystemControlInfo:
   RemasterVersion: 0
   StackSize: 0x10000

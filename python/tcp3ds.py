@@ -40,6 +40,17 @@ class TCP3DS:
             raise RuntimeError(body.decode("utf-8", errors="replace"))
         return body
 
+    def ar_execute(self, title_id: str, code_text: str) -> str:
+        """Apply supported CTRPF Action Replay commands once to a running title."""
+        self._validate_title_id(title_id)
+        payload = title_id.encode("ascii") + b"\n" + code_text.encode("ascii")
+        return self.command("ar.exec", payload).decode("ascii")
+
+    @staticmethod
+    def _validate_title_id(title_id: str):
+        if len(title_id) != 16 or any(c not in "0123456789abcdefABCDEF" for c in title_id):
+            raise ValueError("title_id must be exactly 16 hexadecimal characters")
+
 
 if __name__ == "__main__":
     import argparse
@@ -51,4 +62,3 @@ if __name__ == "__main__":
     with TCP3DS(opts.host, opts.port) as client:
         print("help:", client.command("help").decode())
         print("ping:", client.command("ping").decode())
-        print("echo:", client.command("echo", b"hello 3DS").decode())

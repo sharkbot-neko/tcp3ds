@@ -47,13 +47,19 @@ romfs/tcp3ds.cxi: $(SYS_TITLE_ID).cxi
 
 # Build a custom-ID Luma external module; it does not replace an existing system title.
 SYS_TARGET := $(SYS_TITLE_ID)
-SYS_OBJECTS := build/sys_main.o build/sys_protocol.o
+SYS_OBJECTS := build/sys_main.o build/sys_protocol.o build/sys_luma_svc.o build/ar_engine.o build/ar_memory.o
 sysmodule:
 	$(MAKE) $(SYS_TARGET).cxi SYS_UNIQUE_ID=$(SYS_UNIQUE_ID)
 build/sys_main.o: sysmodule/main.c include/protocol.h | $(BUILD)
 	$(CC) -c $< -o $@ $(CFLAGS) $(ARCH) -Iinclude -I$(CTRULIB)/include
 build/sys_protocol.o: source/protocol.c include/protocol.h | $(BUILD)
 	$(CC) -c $< -o $@ $(CFLAGS) $(ARCH) -Iinclude -I$(CTRULIB)/include
+build/sys_luma_svc.o: sysmodule/luma_svc.s | $(BUILD)
+	$(CC) -c $< -o $@ $(ARCH)
+build/ar_engine.o: sysmodule/ar_engine.c sysmodule/ar_engine.h sysmodule/ar_memory.h | $(BUILD)
+	$(CC) -c $< -o $@ $(CFLAGS) $(ARCH) -Iinclude -Isysmodule -I$(CTRULIB)/include
+build/ar_memory.o: sysmodule/ar_memory.c sysmodule/ar_memory.h sysmodule/luma_svc.s | $(BUILD)
+	$(CC) -c $< -o $@ $(CFLAGS) $(ARCH) -Isysmodule -I$(CTRULIB)/include
 $(SYS_TARGET).elf: $(SYS_OBJECTS)
 	$(CC) -specs=3dsx.specs $(ARCH) -Wl,-Map,$@.map $^ -L$(CTRULIB)/lib -lctru -lm -o $@
 $(SYS_TARGET).cxi: $(SYS_TARGET).elf sysmodule/tcp3ds.rsf

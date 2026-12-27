@@ -5,17 +5,23 @@
 #include <string.h>
 #include <sys/socket.h>
 #include "protocol.h"
+#include "ar_engine.h"
 
 #define SOC_ALIGN 0x1000
 #define SOC_SIZE 0x100000
 static u32 soc_buffer[SOC_SIZE / sizeof(u32)] __attribute__((aligned(SOC_ALIGN)));
 static bool soc_ready;
+static bool hid_ready;
 
 /* libctru's normal application startup tries to initialize APT/HID/FS.
    A resident module only needs SRV here; network is initialized in main. */
-void __appInit(void) { srvInit(); }
+void __appInit(void) {
+    srvInit();
+    hid_ready = R_SUCCEEDED(hidInit());
+}
 void __appExit(void) {
     if (soc_ready) socExit();
+    if (hid_ready) hidExit();
     srvExit();
 }
 
@@ -35,9 +41,12 @@ static int cmd_echo(const uint8_t *a, size_t n, uint8_t *r, size_t cap, size_t *
     memcpy(r, a, n); *rn = n; return 0;
 }
 static int cmd_help(const uint8_t *a, size_t n, uint8_t *r, size_t cap, size_t *rn) {
-    static const char help[] = "ping\necho <bytes>\nhelp";
+    static const char help[] = "ping\necho <bytes>\nar.exec <titleid>\\n<AR lines>\nhelp";
     (void)a; (void)n; if (sizeof(help)-1 > cap) return -1;
     memcpy(r, help, sizeof(help)-1); *rn = sizeof(help)-1; return 0;
+}
+static int cmd_ar_exec(const uint8_t *a, size_t n, uint8_t *r, size_t cap, size_t *rn) {
+    return ar_execute_request(a, n, r, cap, rn);
 }
 static int serve_client(int fd) {
     uint8_t hdr[4], req[TCP3DS_MAX_FRAME], out[TCP3DS_MAX_FRAME + 3];
@@ -59,9 +68,12 @@ static int serve_client(int fd) {
 void tcp3ds_sysmodule_main(void) {
     if (R_FAILED(socInit(soc_buffer, sizeof(soc_buffer)))) return;
     soc_ready = true;
+    
+    // コマンド登録
     tcp3ds_register("ping", cmd_ping);
-    tcp3ds_register("echo", cmd_echo);
     tcp3ds_register("help", cmd_help);
+    tcp3ds_register("ar.exec", cmd_ar_exec);
+
     int server = socket(AF_INET, SOCK_STREAM, IPPROTO_IP);
     if (server < 0) { socExit(); return; }
     int yes = 1;
