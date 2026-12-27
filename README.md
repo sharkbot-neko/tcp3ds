@@ -41,7 +41,7 @@ with TCP3DS("192.168.1.42") as debugger:
 
 ハンドラは `int handler(const uint8_t *args, size_t args_len, uint8_t *reply, size_t reply_cap, size_t *reply_len)` で実装し、`tcp3ds_register("name", handler)` で登録します。最大32コマンド、名前は最大31文字です。引数と返答はバイナリで扱えます。
 
-既定コマンドは `ping`、`help`、`title.current`、`ar.exec` です。要求は4バイトのビッグエンディアン長と `コマンド名 + 改行 + 引数` で構成し、最大4096バイトです。返答は同じ形式の長さ接頭辞に `OK\n` または `ER\n` と本文を続けます。`title.current` はAPTが報告する現在のアプリの16桁タイトルIDを返します。
+既定コマンドは `ping`、`help`、`title.current`、`title.list`、`ar.exec` です。要求は4バイトのビッグエンディアン長と `コマンド名 + 改行 + 引数` で構成し、最大4096バイトです。返答は同じ形式の長さ接頭辞に `OK\n` または `ER\n` と本文を続けます。`title.current` は実行中の通常アプリ（タイトルIDの上位32ビットが`00040000`）を検索し、最も後に起動したプロセスの16桁タイトルIDを返します。該当アプリがない場合は理由を返します。`title.list` はsysmoduleから見えるPID、タイトルID、取得結果を一覧表示します。
 
 ## CTRPF形式コードの直接実行
 

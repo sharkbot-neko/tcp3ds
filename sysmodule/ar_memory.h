@@ -5,6 +5,7 @@
 
 typedef struct { Handle process; } ARTarget;
 bool ar_target_open(ARTarget *target, uint64_t title_id);
+bool ar_get_current_title_id(uint64_t *title_id);
 void ar_target_close(ARTarget *target);
 bool ar_mem_read(ARTarget *target, uint32_t address, void *out, size_t size);
 bool ar_mem_write(ARTarget *target, uint32_t address, const void *data, size_t size);

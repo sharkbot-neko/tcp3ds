@@ -4,6 +4,32 @@
 extern Result tcp3dsMapProcessMemoryEx(Handle dst, u32 dst_addr, Handle src, u32 src_addr, u32 size, u32 flags);
 extern Result tcp3dsUnmapProcessMemoryEx(Handle process, u32 dst_addr, u32 size);
 
+bool ar_get_current_title_id(u64 *title_id) {
+    u32 pids[64];
+    s32 count = 0;
+    bool found = false;
+    u32 best_pid = 0;
+    u64 best_title_id = 0;
+    if (!title_id || R_FAILED(svcGetProcessList(&count, pids, 64))) return false;
+    if (count > 64) count = 64;
+    for (s32 i = 0; i < count; ++i) {
+        Handle process = 0;
+        s64 candidate = 0;
+        if (R_FAILED(svcOpenProcess(&process, pids[i]))) continue;
+        Result rc = svcGetProcessInfo(&candidate, process, 0x10001);
+        svcCloseHandle(process);
+        /* 00040000 is the application category used by installed games. */
+        if (R_SUCCEEDED(rc) && (((u64)candidate >> 32) == 0x00040000ULL) && pids[i] >= best_pid) {
+            found = true;
+            best_pid = pids[i];
+            best_title_id = (u64)candidate;
+        }
+    }
+    if (!found) return false;
+    *title_id = best_title_id;
+    return true;
+}
+
 bool ar_target_open(ARTarget *target, uint64_t title_id) {
     u32 pids[64]; s32 count = 0;
     target->process = 0;

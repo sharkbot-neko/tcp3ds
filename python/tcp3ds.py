@@ -41,8 +41,15 @@ class TCP3DS:
         return body
 
     def current_title_id(self) -> str:
-        """Return the title ID reported by APT for the current application."""
-        return self.command("title.current").decode("ascii")
+        """Return the title ID of the newest running game process."""
+        title_id = self.command("title.current").decode("ascii")
+        if len(title_id) != 16 or any(c not in "0123456789abcdefABCDEF" for c in title_id):
+            raise RuntimeError(f"could not identify a running game title: {title_id}")
+        return title_id
+
+    def running_titles(self) -> str:
+        """Return process IDs and title IDs visible to the sysmodule."""
+        return self.command("title.list").decode("ascii")
 
     def ar_execute(self, title_id: str, code_text: str) -> str:
         """Apply supported CTRPF Action Replay commands once to a running title."""

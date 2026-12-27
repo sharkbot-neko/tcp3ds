@@ -50,7 +50,7 @@ SYS_TARGET := $(SYS_TITLE_ID)
 SYS_OBJECTS := build/sys_main.o build/sys_protocol.o build/sys_luma_svc.o build/ar_engine.o build/ar_memory.o
 sysmodule:
 	$(MAKE) $(SYS_TARGET).cxi SYS_UNIQUE_ID=$(SYS_UNIQUE_ID)
-build/sys_main.o: sysmodule/main.c include/protocol.h | $(BUILD)
+build/sys_main.o: sysmodule/main.c include/protocol.h sysmodule/ar_memory.h | $(BUILD)
 	$(CC) -c $< -o $@ $(CFLAGS) $(ARCH) -Iinclude -I$(CTRULIB)/include
 build/sys_protocol.o: source/protocol.c include/protocol.h | $(BUILD)
 	$(CC) -c $< -o $@ $(CFLAGS) $(ARCH) -Iinclude -I$(CTRULIB)/include

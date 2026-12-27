@@ -53,7 +53,6 @@ AccessControlInfo:
     - srv
     - soc:U
     - hid:USER
-    - apt:u
 SystemControlInfo:
   RemasterVersion: 0
   StackSize: 0x10000
