@@ -62,7 +62,7 @@ int main(void) {
     struct in_addr broadcast = {0};
     gfxInitDefault();
     consoleInit(GFX_TOP, NULL);
-    printf("TCP3DS launcher\n\n");
+    printf("==TCP3DS launcher==\n\n");
     if (R_SUCCEEDED(socInit(soc_buffer, sizeof(soc_buffer)))) {
         if (SOCU_GetIPInfo(&ip, &netmask, &broadcast) == 0 && ip.s_addr != 0)
             printf("Current IP: %s\n\n", inet_ntoa(ip));
