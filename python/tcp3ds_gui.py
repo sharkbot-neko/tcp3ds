@@ -70,7 +70,7 @@ class TCP3DSGui:
         actions.grid(row=3, column=0, sticky="new", padx=10, pady=(0, 6))
         actions.columnconfigure(0, weight=1)
         ttk.Label(actions, textvariable=self.status_var).grid(row=0, column=0, sticky="w")
-        self.send_button = ttk.Button(actions, text="ARコードを送信・実行", command=self.send_codes)
+        self.send_button = ttk.Button(actions, text="ARコードを送信", command=self.send_codes)
         self.send_button.grid(row=0, column=1, padx=(8, 4))
         self.clear_button = ttk.Button(actions, text="ログ消去", command=self.clear_log)
         self.clear_button.grid(row=0, column=2, padx=(4, 0))
