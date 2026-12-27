@@ -1,4 +1,5 @@
 #include <3ds.h>
+#include <3ds/allocator/mappable.h>
 #include <arpa/inet.h>
 #include <netinet/in.h>
 #include <stdio.h>
@@ -31,6 +32,7 @@ void __system_allocateHeaps(void) {
     if (R_FAILED(rc)) svcBreak(USERBREAK_PANIC);
     fake_heap_start = (char *)__ctru_heap;
     fake_heap_end = fake_heap_start + __ctru_heap_size;
+    mappableInit(OS_MAP_AREA_BEGIN, OS_MAP_AREA_END);
 }
 
 /* libctru's normal application startup tries to initialize APT/HID/FS.
