@@ -1,6 +1,6 @@
 # TCP3DS
 
-Luma3DS上で動くTCPデバッグコマンド用sysmoduleと、インストール・起動用の3DSXランチャーです。固有ID `0004013000F1D402` を使うため、既存のsystemタイトルは置き換えません。
+Luma3DS上で動くTCPデバッグコマンド用sysmoduleと、インストール・起動用の3DSXランチャーです。
 
 ## ビルド
 
@@ -19,9 +19,7 @@ make
 1. Luma3DS設定で **Enable loading external FIRMs and modules** を有効にします。
 2. Homebrew Launcherから `tcp3ds.3dsx` を起動します。
 3. ランチャーがCXIを `sdmc:/luma/sysmodules/0004013000F1D402.cxi` に配置し、Lumaの `pm:app` を通じて起動します。
-4. 起動後はTCPポート4950で接続を待ち受けます。ランチャー画面に3DSの現在のIPアドレスも表示されます。Wi-Fi未接続などで取得できない場合は、その状態を表示します。
-
-ランチャーはLuma固有の `svcControlService` を使います。Luma3DSの外部モジュール機能を前提とし、実機での起動・通信確認はまだ行っていません。
+4. 起動後はTCPポート4950で接続を待ち受けます。
 
 ## Pythonクライアント
 
@@ -36,20 +34,6 @@ with TCP3DS("192.168.1.42") as debugger:
     print(debugger.command("ping"))
     print(debugger.command("echo", b"hello"))
 ```
-
-### GUIからARコードを送信
-
-```sh
-python python/tcp3ds_gui.py
-```
-
-3DSのIPアドレスを入力し、`現在のタイトルID取得`で対象IDを読み込むか、16桁のIDを直接入力します。CTRPF形式のARコードを貼り付けて`ARコードを送信・実行`を押すと、その場で一度実行されます。`実行中プロセス一覧`はタイトルID取得時の確認に使えます。GUIはTkinterを使うため、Tkinter対応のPythonが必要です。
-
-## コマンド拡張
-
-ハンドラは `int handler(const uint8_t *args, size_t args_len, uint8_t *reply, size_t reply_cap, size_t *reply_len)` で実装し、`tcp3ds_register("name", handler)` で登録します。最大32コマンド、名前は最大31文字です。引数と返答はバイナリで扱えます。
-
-既定コマンドは `ping`、`help`、`title.current`、`title.list`、`ar.exec` です。要求は4バイトのビッグエンディアン長と `コマンド名 + 改行 + 引数` で構成し、最大4096バイトです。返答は同じ形式の長さ接頭辞に `OK\n` または `ER\n` と本文を続けます。`title.current` は実行中の通常アプリ（タイトルIDの上位32ビットが`00040000`）を検索し、最も後に起動したプロセスの16桁タイトルIDを返します。該当アプリがない場合は理由を返します。`title.list` はsysmoduleから見えるPID、タイトルID、取得結果を一覧表示します。
 
 ## CTRPF形式コードの直接実行
 
