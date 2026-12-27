@@ -40,6 +40,10 @@ class TCP3DS:
             raise RuntimeError(body.decode("utf-8", errors="replace"))
         return body
 
+    def current_title_id(self) -> str:
+        """Return the title ID reported by APT for the current application."""
+        return self.command("title.current").decode("ascii")
+
     def ar_execute(self, title_id: str, code_text: str) -> str:
         """Apply supported CTRPF Action Replay commands once to a running title."""
         self._validate_title_id(title_id)
@@ -62,3 +66,4 @@ if __name__ == "__main__":
     with TCP3DS(opts.host, opts.port) as client:
         print("help:", client.command("help").decode())
         print("ping:", client.command("ping").decode())
+        print("current title:", client.current_title_id())

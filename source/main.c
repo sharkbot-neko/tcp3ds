@@ -1,4 +1,5 @@
 #include <3ds.h>
+#include <arpa/inet.h>
 #include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -8,6 +9,10 @@
 #define TCP3DS_TITLE_ID 0x0004013000F1D402ULL
 #define MODULE_FILE "sdmc:/luma/sysmodules/0004013000F1D402.cxi"
 #define TEMP_FILE "sdmc:/luma/sysmodules/0004013000F1D402.cxi.new"
+#define SOC_ALIGN 0x1000
+#define SOC_SIZE 0x100000
+
+static u32 soc_buffer[SOC_SIZE / sizeof(u32)] __attribute__((aligned(SOC_ALIGN)));
 
 extern Result lumaControlService(u32 operation, Handle *out, const char *name);
 
@@ -52,9 +57,21 @@ static Result launch_module(void) {
 }
 
 int main(void) {
+    struct in_addr ip = {0};
+    struct in_addr netmask = {0};
+    struct in_addr broadcast = {0};
     gfxInitDefault();
     consoleInit(GFX_TOP, NULL);
     printf("TCP3DS launcher\n\n");
+    if (R_SUCCEEDED(socInit(soc_buffer, sizeof(soc_buffer)))) {
+        if (SOCU_GetIPInfo(&ip, &netmask, &broadcast) == 0 && ip.s_addr != 0)
+            printf("Current IP: %s\n\n", inet_ntoa(ip));
+        else
+            printf("Current IP: unavailable (check Wi-Fi).\n\n");
+        socExit();
+    } else {
+        printf("Current IP: network service unavailable.\n\n");
+    }
     printf("Mounting bundled CXI...\n");
     Result romfs_rc = romfsInit();
     int install_rc = R_SUCCEEDED(romfs_rc) ? install_module() : -10;
@@ -65,7 +82,9 @@ int main(void) {
         printf("Starting Luma sysmodule...\n");
         Result rc = launch_module();
         printf("Launch result: 0x%08lX\n", (unsigned long)rc);
-        if (R_SUCCEEDED(rc)) printf("TCP listener uses port 4950.\n");
+        if (R_SUCCEEDED(rc)) {
+            printf("TCP listener uses port 4950.\n");
+        }
         else printf("Enable external modules in Luma.\n");
     }
     printf("\nPress START to exit.");

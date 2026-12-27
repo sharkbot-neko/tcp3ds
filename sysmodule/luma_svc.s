@@ -21,3 +21,13 @@ tcp3dsUnmapProcessMemoryEx:
 	svc 0xA1
 	bx lr
 	.size tcp3dsUnmapProcessMemoryEx, .-tcp3dsUnmapProcessMemoryEx
+
+	.global tcp3dsControlMemoryUnsafe
+	.type tcp3dsControlMemoryUnsafe, %function
+tcp3dsControlMemoryUnsafe:
+	push {r4}
+	ldr r4, [sp, #4]
+	svc 0xA3
+	pop {r4}
+	bx lr
+	.size tcp3dsControlMemoryUnsafe, .-tcp3dsControlMemoryUnsafe

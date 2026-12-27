@@ -26,7 +26,7 @@ AccessControlInfo:
   ResourceLimitCategory: Other
   CoreVersion: 2
   DescVersion: 2
-  MemoryType: Base
+  MemoryType: System
   HandleTableSize: 0x200
   SystemCallAccess:
     ControlMemory: 0x01
@@ -40,8 +40,8 @@ AccessControlInfo:
     WaitSynchronization: 0x24
     GetSystemTick: 0x28
     ConnectToPort: 0x2D
-    OpenProcess: 0x34
-    GetProcessInfo: 0x2A
+    OpenProcess: 0x33
+    GetProcessInfo: 0x2B
     SendSyncRequest: 0x32
     CreateThread: 0x08
     ExitThread: 0x09
@@ -53,6 +53,7 @@ AccessControlInfo:
     - srv
     - soc:U
     - hid:USER
+    - apt:u
 SystemControlInfo:
   RemasterVersion: 0
   StackSize: 0x10000
