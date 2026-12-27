@@ -1,0 +1,87 @@
+#include <3ds.h>
+#include <arpa/inet.h>
+#include <netinet/in.h>
+#include <stdio.h>
+#include <string.h>
+#include <sys/socket.h>
+#include "protocol.h"
+
+#define SOC_ALIGN 0x1000
+#define SOC_SIZE 0x100000
+static u32 soc_buffer[SOC_SIZE / sizeof(u32)] __attribute__((aligned(SOC_ALIGN)));
+static bool soc_ready;
+
+/* libctru's normal application startup tries to initialize APT/HID/FS.
+   A resident module only needs SRV here; network is initialized in main. */
+void __appInit(void) { srvInit(); }
+void __appExit(void) {
+    if (soc_ready) socExit();
+    srvExit();
+}
+
+static int send_all(int fd, const uint8_t *p, size_t n) {
+    while (n) { ssize_t r = send(fd, p, n, 0); if (r <= 0) return -1; p += r; n -= (size_t)r; }
+    return 0;
+}
+static int recv_all(int fd, uint8_t *p, size_t n) {
+    while (n) { ssize_t r = recv(fd, p, n, 0); if (r <= 0) return -1; p += r; n -= (size_t)r; }
+    return 0;
+}
+static int cmd_ping(const uint8_t *a, size_t n, uint8_t *r, size_t cap, size_t *rn) {
+    (void)a; (void)n; if (cap < 4) return -1; memcpy(r, "pong", 4); *rn = 4; return 0;
+}
+static int cmd_echo(const uint8_t *a, size_t n, uint8_t *r, size_t cap, size_t *rn) {
+    if (n > cap) return -1;
+    memcpy(r, a, n); *rn = n; return 0;
+}
+static int cmd_help(const uint8_t *a, size_t n, uint8_t *r, size_t cap, size_t *rn) {
+    static const char help[] = "ping\necho <bytes>\nhelp";
+    (void)a; (void)n; if (sizeof(help)-1 > cap) return -1;
+    memcpy(r, help, sizeof(help)-1); *rn = sizeof(help)-1; return 0;
+}
+static int serve_client(int fd) {
+    uint8_t hdr[4], req[TCP3DS_MAX_FRAME], out[TCP3DS_MAX_FRAME + 3];
+    for (;;) {
+        uint32_t len;
+        if (recv_all(fd, hdr, 4)) return 0;
+        len = ((uint32_t)hdr[0] << 24) | ((uint32_t)hdr[1] << 16) | ((uint32_t)hdr[2] << 8) | hdr[3];
+        if (!len || len > TCP3DS_MAX_FRAME || recv_all(fd, req, len)) return -1;
+        size_t out_len = 0;
+        int ok = tcp3ds_dispatch(req, len, out + 3, TCP3DS_MAX_FRAME, &out_len) == 0;
+        if (!ok) { memcpy(out + 3, "unknown command or handler error", 32); out_len = 32; }
+        out[0] = ok ? 'O' : 'E'; out[1] = ok ? 'K' : 'R'; out[2] = '\n';
+        len = (uint32_t)out_len + 3;
+        hdr[0] = len >> 24; hdr[1] = len >> 16; hdr[2] = len >> 8; hdr[3] = len;
+        if (send_all(fd, hdr, 4) || send_all(fd, out, len)) return -1;
+    }
+}
+
+void tcp3ds_sysmodule_main(void) {
+    if (R_FAILED(socInit(soc_buffer, sizeof(soc_buffer)))) return;
+    soc_ready = true;
+    tcp3ds_register("ping", cmd_ping);
+    tcp3ds_register("echo", cmd_echo);
+    tcp3ds_register("help", cmd_help);
+    int server = socket(AF_INET, SOCK_STREAM, IPPROTO_IP);
+    if (server < 0) { socExit(); return; }
+    int yes = 1;
+    setsockopt(server, SOL_SOCKET, SO_REUSEADDR, &yes, sizeof(yes));
+    struct sockaddr_in addr;
+    memset(&addr, 0, sizeof(addr));
+    addr.sin_family = AF_INET;
+    addr.sin_port = htons(TCP3DS_PORT);
+    addr.sin_addr.s_addr = htonl(INADDR_ANY);
+    if (bind(server, (struct sockaddr *)&addr, sizeof(addr)) < 0 || listen(server, 2) < 0) {
+        closesocket(server); return;
+    }
+    for (;;) {
+        int client = accept(server, NULL, NULL);
+        if (client >= 0) { serve_client(client); closesocket(client); }
+        svcSleepThread(10000000LL);
+    }
+}
+
+int main(void) {
+    tcp3ds_sysmodule_main();
+    return 0;
+}

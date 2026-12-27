@@ -1,0 +1,46 @@
+BasicInfo:
+  Title: tcp3ds
+  CompanyCode: "00"
+  ProductCode: "TCP3"
+  ContentType: Application
+  Logo: None
+TitleInfo:
+  UniqueId: $(SYS_UNIQUE_ID)
+  Category: Base
+  Version: 0
+Option:
+  UseOnSD: false
+  FreeProductCode: true
+  EnableCrypt: false
+  EnableCompress: true
+AccessControlInfo:
+  IdealProcessor: 1
+  AffinityMask: 2
+  Priority: 28
+  DisableDebug: true
+  EnableForceDebug: false
+  CanUsePrivilegedPriority: false
+  CanWriteSharedPage: false
+  CanShareDeviceMemory: false
+  RunnableOnSleep: true
+  ResourceLimitCategory: Other
+  CoreVersion: 2
+  DescVersion: 2
+  MemoryType: Base
+  HandleTableSize: 0x200
+  SystemCallAccess:
+    ControlMemory: 0x01
+    ExitProcess: 0x03
+    SleepThread: 0x0A
+    CloseHandle: 0x23
+    WaitSynchronization: 0x24
+    ConnectToPort: 0x2D
+    SendSyncRequest: 0x32
+    CreateThread: 0x08
+    ExitThread: 0x09
+  ServiceAccessControl:
+    - srv
+    - soc:U
+SystemControlInfo:
+  RemasterVersion: 0
+  StackSize: 0x10000

@@ -1,5 +1,13 @@
 # Prerequisites
 *.d
+build/
+*.3dsx
+*.smdh
+*.elf
+*.cxi
+*.map
+__pycache__/
+*.py[cod]
 
 # Object files
 *.o
