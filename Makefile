@@ -38,8 +38,8 @@ $(TARGET).elf: $(OBJECTS)
 $(TARGET).3dsx: $(TARGET).elf $(TARGET).smdh romfs/tcp3ds.cxi
 	$(DEVKITPRO)/tools/bin/3dsxtool $(TARGET).elf $@ --smdh=$(TARGET).smdh --romfs=romfs
 
-$(TARGET).smdh:
-	$(DEVKITPRO)/tools/bin/smdhtool.exe --create "TCP3DS" "TCP debugger launcher" "tcp3ds" $(CTRULIB)/default_icon.png $@
+$(TARGET).smdh: assets/tcp3ds_icon.png
+	$(DEVKITPRO)/tools/bin/smdhtool.exe --create "TCP3DS" "TCP debugger launcher" "tcp3ds" assets/tcp3ds_icon.png $@
 
 romfs/tcp3ds.cxi: $(SYS_TITLE_ID).cxi
 	@mkdir -p romfs
