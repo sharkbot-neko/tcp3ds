@@ -37,6 +37,14 @@ with TCP3DS("192.168.1.42") as debugger:
     print(debugger.command("echo", b"hello"))
 ```
 
+### GUIからARコードを送信
+
+```sh
+python python/tcp3ds_gui.py
+```
+
+3DSのIPアドレスを入力し、`現在のタイトルID取得`で対象IDを読み込むか、16桁のIDを直接入力します。CTRPF形式のARコードを貼り付けて`ARコードを送信・実行`を押すと、その場で一度実行されます。`実行中プロセス一覧`はタイトルID取得時の確認に使えます。GUIはTkinterを使うため、Tkinter対応のPythonが必要です。
+
 ## コマンド拡張
 
 ハンドラは `int handler(const uint8_t *args, size_t args_len, uint8_t *reply, size_t reply_cap, size_t *reply_len)` で実装し、`tcp3ds_register("name", handler)` で登録します。最大32コマンド、名前は最大31文字です。引数と返答はバイナリで扱えます。

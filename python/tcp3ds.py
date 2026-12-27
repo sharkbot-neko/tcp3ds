@@ -55,7 +55,10 @@ class TCP3DS:
         """Apply supported CTRPF Action Replay commands once to a running title."""
         self._validate_title_id(title_id)
         payload = title_id.encode("ascii") + b"\n" + code_text.encode("ascii")
-        return self.command("ar.exec", payload).decode("ascii")
+        response = self.command("ar.exec", payload).decode("ascii")
+        if not response.startswith("executed="):
+            raise RuntimeError(response)
+        return response
 
     @staticmethod
     def _validate_title_id(title_id: str):

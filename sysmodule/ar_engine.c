@@ -21,6 +21,8 @@ typedef struct {
     bool float_mode;
     bool stop;
     u32 condition_mode;
+    u32 last_index, last_address;
+    u8 last_type;
 } ARContext;
 
 static int parse_hex8(const u8 *s, u32 *out) {
@@ -181,8 +183,11 @@ static bool run_range(ARContext *ctx, size_t begin, size_t end, u32 depth, bool 
         if (ctx->stop) return true;
         if (++ctx->budget > AR_BUDGET) return false;
         const ARCode *c = &ctx->code[i];
+        ctx->last_index = (u32)i;
+        ctx->last_type = c->type;
         ARReg *data = &ctx->data_reg[ctx->active_data];
         u32 addr = c->left + ctx->offset[ctx->active_offset], v = 0;
+        ctx->last_address = addr;
         bool pass = true;
         if (c->type >= 0x30 && c->type <= 0xA0) {
             if (!condition(ctx, c, &pass)) return false;
@@ -355,14 +360,22 @@ static bool run_range(ARContext *ctx, size_t begin, size_t end, u32 depth, bool 
 int ar_execute_request(const u8 *request, size_t request_len, u8 *reply, size_t cap, size_t *reply_len) {
     size_t sep = 0;
     while (sep < request_len && request[sep] != '\n') ++sep;
-    if (sep != 16 || sep == request_len) return -1;
+    if (sep != 16 || sep == request_len) {
+        int n = snprintf((char *)reply, cap, "error=expected 16-digit title ID and AR text");
+        if (n < 0 || (size_t)n >= cap) return -1;
+        *reply_len = (size_t)n; return 0;
+    }
     u64 title_id = 0;
     for (size_t i = 0; i < sep; ++i) {
         u8 c = request[i], d;
         if (c >= '0' && c <= '9') d = c-'0';
         else if (c >= 'a' && c <= 'f') d = c-'a'+10;
         else if (c >= 'A' && c <= 'F') d = c-'A'+10;
-        else return -1;
+        else {
+            int n = snprintf((char *)reply, cap, "error=title ID is not hexadecimal");
+            if (n < 0 || (size_t)n >= cap) return -1;
+            *reply_len = (size_t)n; return 0;
+        }
         title_id = (title_id << 4) | d;
     }
     static ARContext ctx;
@@ -370,15 +383,44 @@ int ar_execute_request(const u8 *request, size_t request_len, u8 *reply, size_t 
     memset(&ctx, 0, sizeof(ctx));
     ctx.storage[0] = persistent_storage[0];
     ctx.storage[1] = persistent_storage[1];
-    hidScanInput();
-    if (!parse_program(&ctx, request + sep + 1, request_len - sep - 1)) return -1;
-    if (!ar_target_open(&ctx.target, title_id)) return -1;
+    if (!parse_program(&ctx, request + sep + 1, request_len - sep - 1)) {
+        int n = snprintf((char *)reply, cap, "error=invalid AR text or unsupported data block");
+        if (n < 0 || (size_t)n >= cap) return -1;
+        *reply_len = (size_t)n; return 0;
+    }
+    if (!ar_target_open(&ctx.target, title_id)) {
+        int n = snprintf((char *)reply, cap, "error=title %016llX is not running",
+                         (unsigned long long)title_id);
+        if (n < 0 || (size_t)n >= cap) return -1;
+        *reply_len = (size_t)n; return 0;
+    }
+    bool uses_hid = false;
+    for (size_t i = 0; i < ctx.count; ++i)
+        if (ctx.code[i].type == 0xDD || ctx.code[i].type == 0xDE) uses_hid = true;
+    if (uses_hid) {
+        Result hid_rc = hidInit();
+        if (R_FAILED(hid_rc)) {
+            ar_target_close(&ctx.target);
+            int n = snprintf((char *)reply, cap, "error=HID init failed: 0x%08lX", (unsigned long)hid_rc);
+            if (n < 0 || (size_t)n >= cap) return -1;
+            *reply_len = (size_t)n; return 0;
+        }
+        hidScanInput();
+    }
     bool br = false;
     bool ok = run_range(&ctx, 0, ctx.count, 0, &br);
     persistent_storage[0] = ctx.storage[0];
     persistent_storage[1] = ctx.storage[1];
+    if (uses_hid) hidExit();
     ar_target_close(&ctx.target);
-    if (!ok) return -1;
+    if (!ok) {
+        int n = snprintf((char *)reply, cap,
+                         "error=execution failed at line %lu type %02X address %08lX",
+                         (unsigned long)(ctx.last_index + 1), ctx.last_type,
+                         (unsigned long)ctx.last_address);
+        if (n < 0 || (size_t)n >= cap) return -1;
+        *reply_len = (size_t)n; return 0;
+    }
     int n = snprintf((char *)reply, cap, "executed=%lu", (unsigned long)ctx.executed);
     if (n < 0 || (size_t)n >= cap) return -1;
     *reply_len = (size_t)n; return 0;

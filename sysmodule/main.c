@@ -113,10 +113,7 @@ static int cmd_title_list(const uint8_t *a, size_t n, uint8_t *r, size_t cap, si
     return 0;
 }
 static int cmd_ar_exec(const uint8_t *a, size_t n, uint8_t *r, size_t cap, size_t *rn) {
-    if (R_FAILED(hidInit())) return -1;
-    int result = ar_execute_request(a, n, r, cap, rn);
-    hidExit();
-    return result;
+    return ar_execute_request(a, n, r, cap, rn);
 }
 static int serve_client(int fd) {
     uint8_t hdr[4], req[TCP3DS_MAX_FRAME], out[TCP3DS_MAX_FRAME + 3];
